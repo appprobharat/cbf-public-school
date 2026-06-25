@@ -6,11 +6,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cbf/Notification/notification_service.dart';
 import 'firebase_options.dart';
+import 'dart:io';
 import 'package:cbf/splash_screen.dart';
 import 'package:cbf/login_page.dart';
 import 'package:cbf/dashboard/dashboard_screen.dart';
 import 'package:cbf/teacher/teacher_dashboard_screen.dart';
-import 'dart:io';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
@@ -20,27 +20,23 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 }
 
-// Future<void> main() async {
-//   WidgetsFlutterBinding.ensureInitialized();
-
-//   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-
-//   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-//   await NotificationService.initialize();
-//   runApp(const MyApp());
-// }
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (Platform.isAndroid) {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
 
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      FirebaseMessaging.onBackgroundMessage(
+        _firebaseMessagingBackgroundHandler,
+      );
 
-    await NotificationService.initialize();
+      await NotificationService.initialize();
+    } catch (e) {
+      debugPrint("ANDROID FIREBASE ERROR: $e");
+    }
   }
 
   runApp(const MyApp());
@@ -58,8 +54,8 @@ class MyApp extends StatelessWidget {
 
       supportedLocales: const [Locale('en')],
 
-      // home: const RootDecider(),
-      home: LoginPage(),
+      home: const RootDecider(),//for ios bypass splash screen
+      // home: LoginPage(),
     );
   }
 }
@@ -77,12 +73,13 @@ class _RootDeciderState extends State<RootDecider> {
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
 
+
+  @override
   void initState() {
     super.initState();
 
     if (Platform.isAndroid) {
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        debugPrint("🔔 Foreground message received");
         NotificationService.display(message);
       });
 
@@ -93,17 +90,22 @@ class _RootDeciderState extends State<RootDecider> {
   }
 
   Future<void> _initFirebaseMessaging() async {
-    NotificationSettings settings = await FirebaseMessaging.instance
-        .requestPermission(alert: true, badge: true, sound: true);
+    if (!Platform.isAndroid) return;
 
-    debugPrint("🔔 Permission status: ${settings.authorizationStatus}");
+    try {
+      NotificationSettings settings = await FirebaseMessaging.instance
+          .requestPermission(alert: true, badge: true, sound: true);
 
-    String? fcmToken = await FirebaseMessaging.instance.getToken();
-    String? apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+      debugPrint("Permission status: ${settings.authorizationStatus}");
 
-    debugPrint("🔥 FCM TOKEN = $fcmToken");
-    debugPrint("🍎 APNS TOKEN = $apnsToken");
+      String? token = await FirebaseMessaging.instance.getToken();
+
+      debugPrint("FCM TOKEN: $token");
+    } catch (e) {
+      debugPrint("FCM ERROR: $e");
+    }
   }
+
 
   Future<void> _initApp() async {
     try {
@@ -155,4 +157,3 @@ class _RootDeciderState extends State<RootDecider> {
     return _screen;
   }
 }
-
