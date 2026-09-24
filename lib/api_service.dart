@@ -278,6 +278,11 @@ class AppColors {
   static const danger = Colors.red;
   static const info = Colors.blue;
   static const designerColor = Colors.orange;
+  static const LinearGradient appBarGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF2563EB), Color(0xFF3B82F6), Color(0xFF60A5FA)],
+  );
 }
 
 class AppAssets {

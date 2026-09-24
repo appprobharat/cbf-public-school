@@ -1,4 +1,5 @@
 import 'package:cbf/admin/admin_dashboard.dart';
+import 'package:cbf/api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -15,7 +16,6 @@ import 'package:cbf/teacher/teacher_dashboard_screen.dart';
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 
-/// 🔔 Background notification handler
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 }
@@ -51,16 +51,18 @@ class MyApp extends StatelessWidget {
       navigatorKey: navigatorKey,
       navigatorObservers: [routeObserver],
       debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
+      ),
 
       supportedLocales: const [Locale('en')],
 
-      home: const RootDecider(),//for ios bypass splash screen
-      // home: LoginPage(),
+      home: const RootDecider(),
     );
   }
 }
 
-/// 🔥 ROOT DECIDER (single source of truth)
 class RootDecider extends StatefulWidget {
   const RootDecider({super.key});
 
@@ -72,7 +74,6 @@ class _RootDeciderState extends State<RootDecider> {
   Widget _screen = const SplashScreen();
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
-
 
   @override
   void initState() {
@@ -106,7 +107,6 @@ class _RootDeciderState extends State<RootDecider> {
     }
   }
 
-
   Future<void> _initApp() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -126,7 +126,7 @@ class _RootDeciderState extends State<RootDecider> {
       if (isLoggedIn && token.isNotEmpty) {
         _screen = _decideDashboard(userType);
       } else {
-        // ❌ Not logged in → GO TO LOGIN
+      
         await _secureStorage.delete(key: 'auth_token');
         await prefs.clear();
         _screen = LoginPage();

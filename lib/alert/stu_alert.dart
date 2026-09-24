@@ -19,6 +19,7 @@ class _StudentAlertPageState extends State<StudentAlertPage> {
   bool hasLoadedData = false;
   List<Map<String, dynamic>> students = [];
   bool loadingStudents = false;
+  
   @override
   void initState() {
     super.initState();

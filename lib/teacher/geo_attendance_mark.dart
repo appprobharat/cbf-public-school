@@ -25,11 +25,17 @@ class _GeoAttendanceTeacherState extends State<GeoAttendanceTeacher> {
 
   String attendanceStatus = "not-marked";
 
-  @override
+ @override
   void initState() {
     super.initState();
-    fetchSchoolLocation();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await checkPermission();
+      getLocation();
+      fetchSchoolLocation();
+    });
   }
+
 
   /// GET SCHOOL LOCATION FROM API
   Future<void> fetchSchoolLocation() async {

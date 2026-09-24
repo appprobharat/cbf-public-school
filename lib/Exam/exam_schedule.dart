@@ -62,7 +62,7 @@ class _ExamSchedulePageState extends State<ExamSchedulePage> {
       final res = await ApiService.post(
         context,
         '/get_exam',
-        body: {}, // 🔥 IMPORTANT: empty JSON body
+        body: {}, 
       );
 
       if (res == null) {
@@ -108,9 +108,7 @@ class _ExamSchedulePageState extends State<ExamSchedulePage> {
     _showSnackBar(msg);
   }
 
-  // ====================================================
-  // 🔹 FETCH SCHEDULE (SAFE)
-  // ====================================================
+
   Future<void> fetchScheduleForExam(String examId) async {
     if (!mounted) return;
 
@@ -168,9 +166,7 @@ class _ExamSchedulePageState extends State<ExamSchedulePage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  // ====================================================
-  // 🧱 UI (UNCHANGED)
-  // ====================================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(

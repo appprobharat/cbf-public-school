@@ -169,7 +169,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       /// 🔥 BOTTOM NAV BAR
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
-        selectedItemColor: Colors.deepPurple,
+        selectedItemColor: AppColors.primary,
         unselectedItemColor: Colors.grey,
         type: BottomNavigationBarType.fixed,
         onTap: (index) {

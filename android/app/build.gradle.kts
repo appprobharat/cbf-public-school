@@ -17,8 +17,8 @@ android {
     defaultConfig {
         applicationId = "com.cbfpublicschool.apppro"
         minSdk = flutter.minSdkVersion
-        targetSdk = 35
-        versionCode = 10
+        targetSdk = 36
+        versionCode = 11
         versionName = "2.0.0"
     }
 

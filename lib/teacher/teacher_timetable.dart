@@ -46,7 +46,7 @@ class _TeacherTimeTablePageState extends State<TeacherTimeTablePage> {
       body: {'Day': dayCode},
     );
 
-    // 🔐 token expired → AuthHelper already logout kara dega
+   
     if (response == null || !mounted) {
       if (mounted) setState(() => isLoading = false);
       return;

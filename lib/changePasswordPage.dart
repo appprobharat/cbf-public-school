@@ -79,7 +79,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     if (!mounted) return;
     setState(() => isSubmitting = false);
 
-    // 🔐 Auto logout already handled inside AuthHelper
+
     if (response == null) return;
 
     final data = jsonDecode(response.body);
