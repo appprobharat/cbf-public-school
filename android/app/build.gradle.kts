@@ -18,7 +18,7 @@ android {
         applicationId = "com.cbfpublicschool.apppro"
         minSdk = flutter.minSdkVersion
         targetSdk = 36
-        versionCode = 11
+        versionCode = 12
         versionName = "2.0.0"
     }
 

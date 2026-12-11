@@ -1,7 +1,7 @@
 import 'dart:convert';
+import 'package:cbf/teacher/result_pdf.dart';
 import 'package:flutter/material.dart';
 import 'package:cbf/api_service.dart';
-
 
 class ResultCardPage extends StatefulWidget {
   const ResultCardPage({super.key});
@@ -37,10 +37,7 @@ class _ResultCardPageState extends State<ResultCardPage> {
   // ---------------- FETCH EXAMS ----------------
   Future<void> fetchExams() async {
     try {
-      final response = await ApiService.post(
-        context,
-        "/get_exam",
-      );
+      final response = await ApiService.post(context, "/get_exam");
 
       if (response == null) return;
       if (!mounted) return;
@@ -226,7 +223,11 @@ class _ResultCardPageState extends State<ResultCardPage> {
             // ---------------- RESULTS ----------------
             Expanded(
               child: isLoading
-                  ? const Center(child: CircularProgressIndicator(color: AppColors.primary),)
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    )
                   : filteredResults.isEmpty
                   ? const Center(child: Text('No results found.'))
                   : ListView.builder(
@@ -264,16 +265,80 @@ class _ResultCardPageState extends State<ResultCardPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  "R_No: ${student['RollNo']}  ||  ${student['StudentName']}",
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "R_No: ${student['RollNo'] ?? 'N/A'}  ||  "
+                                            "${student['StudentName'] ?? 'N/A'}",
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 15,
+                                            ),
+                                          ),
+
+                                          const SizedBox(height: 5),
+
+                                          Text(
+                                            "F Name: ${_toTitleCase((student['FatherName'] ?? '').toString())}",
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    const SizedBox(width: 8),
+
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        // SHARE PDF
+                                        IconButton(
+                                          onPressed: () async {
+                                            try {
+                                              await StudentResultPdfPage.sharePdf(
+                                                student,
+                                              );
+                                            } catch (e) {
+                                              debugPrint("Share PDF Error: $e");
+                                            }
+                                          },
+                                          icon: const Icon(
+                                            Icons.share,
+                                            color: Colors.blue,
+                                          ),
+                                          tooltip: "Share Result",
+                                        ),
+
+                                        // DOWNLOAD / PREVIEW PDF
+                                        IconButton(
+                                          onPressed: () async {
+                                            try {
+                                              await StudentResultPdfPage.previewPdf(
+                                                student,
+                                              );
+                                            } catch (e) {
+                                              debugPrint("PDF Error: $e");
+                                            }
+                                          },
+                                          icon: const Icon(
+                                            Icons.picture_as_pdf,
+                                            color: Colors.red,
+                                            size: 25,
+                                          ),
+                                          tooltip: "Download Result PDF",
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  "F Name: ${_toTitleCase(student['FatherName'].toString())}",
-                                ),
+
                                 const Divider(),
+
                                 if (marks.isEmpty) ...[
                                   const Text(
                                     "Marks not available",

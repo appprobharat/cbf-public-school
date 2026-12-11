@@ -68,7 +68,11 @@ class _StudentResultPageState extends State<StudentResultPage> {
     }
 
     if (!mounted) return;
-    setState(() => isLoading = true);
+
+    setState(() {
+      isLoading = true;
+      results = [];
+    });
 
     try {
       final res = await ApiService.post(
@@ -77,22 +81,43 @@ class _StudentResultPageState extends State<StudentResultPage> {
         body: {'ExamId': selectedExamId},
       );
 
-      if (res == null) return;
+      if (!mounted) return;
+
+      if (res == null) {
+        setState(() => isLoading = false);
+        _showSnack("No response from server");
+        return;
+      }
 
       if (res.statusCode == 200) {
-        if (!mounted) return;
+        final decoded = jsonDecode(res.body);
+
+        List resultList = [];
+
+        if (decoded is List) {
+          resultList = decoded;
+        } else if (decoded is Map && decoded['data'] is List) {
+          resultList = decoded['data'];
+        }
 
         setState(() {
-          results = jsonDecode(res.body);
+          results = resultList;
+          isLoading = false;
         });
+
+        if (results.isEmpty) {
+          _showSnack("No student results found");
+        }
       } else {
+        setState(() => isLoading = false);
         _showSnack("Failed to fetch results");
       }
     } catch (e) {
-      _showSnack("Something went wrong");
-    } finally {
+      debugPrint("Result API Error: $e");
+
       if (mounted) {
         setState(() => isLoading = false);
+        _showSnack("Something went wrong");
       }
     }
   }
@@ -113,7 +138,6 @@ class _StudentResultPageState extends State<StudentResultPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -130,7 +154,6 @@ class _StudentResultPageState extends State<StudentResultPage> {
         padding: const EdgeInsets.all(12),
         child: Column(
           children: [
-          
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
@@ -162,151 +185,152 @@ class _StudentResultPageState extends State<StudentResultPage> {
             if (isLoading)
               const CircularProgressIndicator(color: AppColors.primary),
 
-            if (!isLoading && results.isNotEmpty)
-              Expanded(
-                child: ListView.builder(
-                  itemCount: results.length,
-                  itemBuilder: (context, index) {
-                    final student = results[index];
-                    final marks = student['Marks'] as List;
-
-                    double totalMarks = 0;
-                    double obtainedMarks = 0;
-
-                    for (var m in marks) {
-                      totalMarks += double.tryParse(m['TotalMark'] ?? '0') ?? 0;
-                      if (m['IsPresent'] == "Yes") {
-                        obtainedMarks +=
-                            double.tryParse(m['GetMark'] ?? '0') ?? 0;
-                      }
-                    }
-
-                    final percentage = totalMarks > 0
-                        ? (obtainedMarks / totalMarks) * 100
-                        : 0;
-
-                    return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 8),
-                      elevation: 3,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "R_No: ${student['RollNo']}  ||  ${student['StudentName']}",
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                            Text(
-                              "F Name: ${student['FatherName']}",
-                              style: const TextStyle(fontSize: 14),
-                            ),
-                            const SizedBox(height: 10),
-
-                            Row(
-                              children: const [
-                                Expanded(
-                                  flex: 3,
-                                  child: Text(
-                                    "Subject",
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                Spacer(),
-                                SizedBox(
-                                  width: 40,
-                                  child: Text(
-                                    "Total",
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(width: 15),
-                                SizedBox(
-                                  width: 40,
-                                  child: Text(
-                                    "Obt",
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const Divider(),
-
-                            Column(
-                              children: marks.map((m) {
-                                return Row(
-                                  children: [
-                                    Expanded(
-                                      flex: 3,
-                                      child: Text(m['Subject']),
-                                    ),
-                                    const Spacer(),
-                                    SizedBox(
-                                      width: 40,
-                                      child: Text(
-                                        m['TotalMark'],
-                                        textAlign: TextAlign.right,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 15),
-                                    SizedBox(
-                                      width: 40,
-                                      child: Text(
-                                        m['IsPresent'] == "Yes"
-                                            ? m['GetMark']
-                                            : "Ab",
-                                        textAlign: TextAlign.right,
-                                        style: TextStyle(
-                                          color: m['IsPresent'] == "Yes"
-                                              ? Colors.black
-                                              : Colors.red,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              }).toList(),
-                            ),
-
-                            const Divider(),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  "Total: ${obtainedMarks.toInt()} / ${totalMarks.toInt()}",
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                Text(
-                                  "Percentage: ${percentage.toStringAsFixed(2)}%",
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+            if (!isLoading && selectedExamId != null && results.isEmpty)
+              const Expanded(
+                child: Center(
+                  child: Text(
+                    "No student results found",
+                    style: TextStyle(fontSize: 15, color: Colors.grey),
+                  ),
                 ),
               ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: results.length,
+                itemBuilder: (context, index) {
+                  final student = results[index];
+                  final List marks = student['Marks'] is List
+                      ? student['Marks']
+                      : [];
+
+                  double totalMarks = 0;
+                  double obtainedMarks = 0;
+
+                  for (var m in marks) {
+                    totalMarks += double.tryParse(m['TotalMark'] ?? '0') ?? 0;
+                    if (m['IsPresent'] == "Yes") {
+                      obtainedMarks +=
+                          double.tryParse(m['GetMark'] ?? '0') ?? 0;
+                    }
+                  }
+
+                  final percentage = totalMarks > 0
+                      ? (obtainedMarks / totalMarks) * 100
+                      : 0;
+
+                  return Card(
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    elevation: 3,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "R_No: ${student['RollNo']}  ||  ${student['StudentName']}",
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          Text(
+                            "F Name: ${student['FatherName']}",
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                          const SizedBox(height: 10),
+
+                          Row(
+                            children: const [
+                              Expanded(
+                                flex: 3,
+                                child: Text(
+                                  "Subject",
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                              Spacer(),
+                              SizedBox(
+                                width: 40,
+                                child: Text(
+                                  "Total",
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                              SizedBox(width: 15),
+                              SizedBox(
+                                width: 40,
+                                child: Text(
+                                  "Obt",
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Divider(),
+
+                          Column(
+                            children: marks.map((m) {
+                              return Row(
+                                children: [
+                                  Expanded(flex: 3, child: Text(m['Subject'])),
+                                  const Spacer(),
+                                  SizedBox(
+                                    width: 40,
+                                    child: Text(
+                                      m['TotalMark'],
+                                      textAlign: TextAlign.right,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 15),
+                                  SizedBox(
+                                    width: 40,
+                                    child: Text(
+                                      m['IsPresent'] == "Yes"
+                                          ? m['GetMark']
+                                          : "Ab",
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        color: m['IsPresent'] == "Yes"
+                                            ? Colors.black
+                                            : Colors.red,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }).toList(),
+                          ),
+
+                          const Divider(),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                "Total: ${obtainedMarks.toInt()} / ${totalMarks.toInt()}",
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                "Percentage: ${percentage.toStringAsFixed(2)}%",
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ],
         ),
       ),

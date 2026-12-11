@@ -32,9 +32,12 @@ class _SyllabusPageState extends State<SyllabusPage> {
     setState(() => isLoadingExams = true);
 
     try {
-      final response = await ApiService.post(context, '/get_exam');
+      final response = await ApiService.post(
+        context,
+        '/get_exam',
+        body: {"type": "all"},
+      );
 
-      // 🔐 token expired → auto logout already handled
       if (response == null) return;
 
       debugPrint("📦 RAW EXAM BODY: ${response.body}");
@@ -42,7 +45,6 @@ class _SyllabusPageState extends State<SyllabusPage> {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
 
-        // ✅ API RETURNS PURE LIST
         final List<dynamic> examList = decoded is List ? decoded : [];
 
         if (!mounted) return;
@@ -55,7 +57,6 @@ class _SyllabusPageState extends State<SyllabusPage> {
         debugPrint("📦 Exams length: ${exams.length}");
         debugPrint("📦 Exams data: $exams");
 
-        // ✅ AUTO LOAD FIRST EXAM SYLLABUS
         if (exams.isNotEmpty && exams.first['ExamId'] != null) {
           selectedExam = exams.first;
           fetchSyllabusForExam(selectedExam!['ExamId'].toString());

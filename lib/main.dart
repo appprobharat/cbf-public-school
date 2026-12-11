@@ -57,6 +57,18 @@ class MyApp extends StatelessWidget {
       ),
 
       supportedLocales: const [Locale('en')],
+      builder: (context, child) {
+        final mediaQuery = MediaQuery.of(context);
+
+        return MediaQuery(
+          data: mediaQuery.copyWith(textScaler: const TextScaler.linear(1.0)),
+          child: SafeArea(
+            top: false,
+            bottom: true,
+            child: child ?? const SizedBox(),
+          ),
+        );
+      },
 
       home: const RootDecider(),
     );
@@ -126,7 +138,6 @@ class _RootDeciderState extends State<RootDecider> {
       if (isLoggedIn && token.isNotEmpty) {
         _screen = _decideDashboard(userType);
       } else {
-      
         await _secureStorage.delete(key: 'auth_token');
         await prefs.clear();
         _screen = LoginPage();
